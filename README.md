@@ -50,6 +50,17 @@ template = env.from_string('Commit is: {% gitcommit short=True %}')
 ```
 
 
+To render the nearest tag reachable from `HEAD`, including lightweight tags:
+
+```python
+template = env.from_string('Release: {% gittag %}')
+print(template.render())
+```
+
+This runs `git describe --tags --abbrev=0` at render time. If no tag is
+reachable, rendering raises `subprocess.CalledProcessError`.
+
+
 ## License
 
 [MIT](https://github.com/wemake-services/jinja2-git/blob/master/LICENSE)

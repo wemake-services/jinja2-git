@@ -7,14 +7,18 @@ from typing_extensions import override
 
 
 class GitExtension(Extension):
-    """This class represents jinja2 extension to render current commit hash."""
+    """Render the current Git commit hash or nearest reachable tag."""
 
-    tags = {'gitcommit'}  # noqa: RUF012
+    tags = {'gitcommit', 'gittag'}  # noqa: RUF012
 
     @override
     def parse(self, parser: Parser) -> nodes.Output:
         """Main method to render data into the template."""
-        lineno = next(parser.stream).lineno
+        token = next(parser.stream)
+        lineno = token.lineno
+        if token.value == 'gittag':
+            tag = self.call_method('_git_tag', lineno=lineno)
+            return nodes.Output([tag], lineno=lineno)
 
         if parser.stream.skip_if('name:short'):
             parser.stream.skip(1)
@@ -33,5 +37,11 @@ class GitExtension(Extension):
             'HEAD',
         ]
 
+        return self._run_git(command)
+
+    def _git_tag(self) -> str:
+        return self._run_git(['git', 'describe', '--tags', '--abbrev=0'])
+
+    def _run_git(self, command: list[str]) -> str:
         output = subprocess.check_output(command)  # noqa: S603
         return output.decode('utf-8').strip()
